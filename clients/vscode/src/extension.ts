@@ -157,7 +157,8 @@ You might have to install salt_lsp via 'pip install salt_lsp'.`;
     client = startLangServer(python, ["-m", "salt_lsp"]);
   }
 
-  context.subscriptions.push(client.start());
+  context.subscriptions.push(client);
+  await client.start();
 }
 
 export function deactivate(): Thenable<void> {
