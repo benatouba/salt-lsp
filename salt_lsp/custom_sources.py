@@ -5,6 +5,7 @@ import os
 from pathlib import Path
 
 from salt_lsp.project import file_path
+from salt_lsp.source_io import read_regular_bytes
 
 MAX_SOURCE = 1024 * 1024
 MAX_FILES = 2048
@@ -219,30 +220,43 @@ def discover(workspace, context):
         except ValueError:
             continue
     directories = [
-        (root / folder, kind, True)
+        (root / folder, kind, True, root)
         for root in context.state_roots
         for folder, kind in (("_states", "state"), ("_modules", "execution"))
-    ] + [(root, "execution", False) for root in context.module_dirs]
-    for directory, kind, ordered in directories:
+    ] + [(root, "execution", False, root) for root in context.module_dirs]
+    for directory, kind, ordered, root in directories:
+        try:
+            directory = directory.resolve()
+            if not directory.is_relative_to(root):
+                continue
+        except (OSError, RuntimeError):
+            continue
         candidates = set()
         try:
             with os.scandir(directory) as entries:
                 for entry in entries:
-                    visited += 1
-                    if visited > MAX_FILES:
+                    if visited >= MAX_FILES:
                         break
+                    visited += 1
                     if entry.name.endswith(".py") and entry.is_file():
                         candidates.add(Path(entry.path))
         except OSError:
             pass
-        candidates.update(
-            p for p in overlays if p.parent == directory and p.suffix == ".py"
-        )
+        for path in overlays:
+            if visited >= MAX_FILES:
+                break
+            if (
+                path.parent == directory
+                and path.suffix == ".py"
+                and path not in candidates
+            ):
+                visited += 1
+                candidates.add(path)
         for path in sorted(candidates):
-            if visited > MAX_FILES:
-                return sources
-            if path.name.startswith("_") or not path.resolve().is_relative_to(
-                directory.resolve()
+            if (
+                path.name.startswith("_")
+                or not path.resolve().is_relative_to(directory)
+                or not path.resolve().is_relative_to(root)
             ):
                 continue
             selected = workspace.project_context(path.as_uri())
@@ -260,9 +274,13 @@ def discover(workspace, context):
             try:
                 source = overlays.get(path.resolve())
                 if source is None:
-                    with path.open(encoding="utf-8") as stream:
-                        source = stream.read(MAX_SOURCE + 1)
-                total += len(source)
+                    source = read_regular_bytes(path, MAX_SOURCE).decode(
+                        "utf-8"
+                    )
+                size = len(source.encode("utf-8"))
+                if size > MAX_SOURCE:
+                    continue
+                total += size
                 if total > 16 * MAX_SOURCE:
                     return sources
                 if ordered:
@@ -274,6 +292,8 @@ def discover(workspace, context):
                         }
                     )
                 sources.extend(_extract(path, source, kind))
-            except (OSError, UnicodeError):
+            except (OSError, UnicodeError, ValueError):
                 continue
+        if visited >= MAX_FILES:
+            return sources
     return sources

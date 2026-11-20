@@ -18,6 +18,7 @@ from typing import Callable
 import yaml
 
 from salt_lsp.project import ProjectContext
+from salt_lsp.source_io import read_regular_bytes
 from salt_lsp.tool_process import ProcessRunner, ProcessResult
 
 
@@ -51,15 +52,14 @@ class ToolError(Exception):
 
 
 def bounded_read(path, limit):
-    """Check the bytes actually read, not just a racy stat size."""
-    with path.open("rb") as stream:
-        data = stream.read(limit + 1)
-    if len(data) > limit:
+    """Share the nonblocking regular-file boundary with static source readers."""
+    try:
+        return read_regular_bytes(path, limit)
+    except ValueError:
         raise ToolError(
             "invalid-config",
             "Selected config/rules exceed the content budget.",
-        )
-    return data
+        ) from None
 
 
 def safe_route(path, roots):

@@ -5,7 +5,6 @@ so dependency removal, disk edits, profile changes and close need no stale cache
 """
 
 import os
-import stat
 import re
 from dataclasses import dataclass
 from pathlib import Path
@@ -15,6 +14,8 @@ from pygls.workspace import TextDocument
 
 from salt_lsp.project import file_path
 from salt_lsp.state_calls import _project_template
+from salt_lsp.jinja_calls import _spans
+from salt_lsp.source_io import read_regular_bytes
 
 MAX_BYTES = 1024 * 1024
 MAX_FILES = 2048
@@ -39,10 +40,15 @@ class Reference:
 def references(source, top=False):
     """Recover block-list includes and quoted Jinja references, even mid-edit."""
     projected = _project_template(source).splitlines()
+    active_tags = {start - 2 for start, _ in _spans(source)}
     include = False
     top_environment = None
-    for line, text in enumerate(source.splitlines()):
+    offset = 0
+    for line, original in enumerate(source.splitlines(keepends=True)):
+        text = original.rstrip("\r\n")
         for match in _JINJA.finditer(text):
+            if offset + match.start() not in active_tags:
+                continue
             tail = text[match.end() :].lstrip()
             if not tail or tail.startswith(
                 (
@@ -59,6 +65,7 @@ def references(source, top=False):
                 yield Reference(
                     match[2], line, *match.span(2), kind="template"
                 )
+        offset += len(original)
         text = projected[line] if line < len(projected) else ""
         if re.match(r"^include\s*:\s*(?:#.*)?$", text):
             include = True
@@ -142,21 +149,7 @@ class SourceView:
                 document = self.overlays[path]
                 source = document.source
             else:
-                metadata = path.stat()
-                if (
-                    not stat.S_ISREG(metadata.st_mode)
-                    or metadata.st_size > MAX_BYTES
-                ):
-                    return None
-                # A workspace FIFO must never block the LSP event loop, even
-                # if a regular file is replaced between stat and open.
-                with os.fdopen(
-                    os.open(path, os.O_RDONLY | os.O_NONBLOCK),
-                    encoding="utf-8",
-                ) as stream:
-                    if not stat.S_ISREG(os.fstat(stream.fileno()).st_mode):
-                        return None
-                    source = stream.read(MAX_BYTES + 1)
+                source = read_regular_bytes(path, MAX_BYTES).decode("utf-8")
                 document = TextDocument(
                     path.as_uri(),
                     source,
