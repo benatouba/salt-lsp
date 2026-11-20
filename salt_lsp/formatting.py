@@ -81,8 +81,12 @@ async def format_document(server, params):
     if formatted == source:
         return []
     # PositionCodec performs negotiated UTF-8/16/32 conversion, including emoji.
-    lines = source.split("\n")
-    end = document.position_codec.position_to_client_units(
-        document.lines, types.Position(len(lines) - 1, len(lines[-1]))
-    )
+    lines = document.lines
+    if source.endswith(("\r", "\n")):
+        eof = types.Position(len(lines), 0)
+    elif lines:
+        eof = types.Position(len(lines) - 1, len(lines[-1]))
+    else:
+        eof = types.Position(0, 0)
+    end = document.position_codec.position_to_client_units(lines, eof)
     return [types.TextEdit(types.Range(types.Position(0, 0), end), formatted)]

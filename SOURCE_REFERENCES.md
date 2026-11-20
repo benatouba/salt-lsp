@@ -20,7 +20,9 @@ analyze another environment.
 
 Quoted literal Jinja `include`, `import`, and `from` paths use the same configured
 source roots as the containing document, including non-SLS templates. Computed
-expressions, concatenations, and runtime loaders are not evaluated. Currently
+expressions, concatenations, and runtime loaders are not evaluated. Jinja
+comments and raw bodies have no template references; recognized tags retain
+their original source ranges. Currently
 supported YAML references are block-list includes and block-list top entries.
 
 Open buffers are authoritative, including empty, invalid, and not-yet-saved
@@ -34,5 +36,7 @@ dependency documents, 1 MiB per document, and 16 MiB per request snapshot. Inclu
 closures are iterative and cycle-safe. Directory traversal does not follow
 symlink directories; canonical target paths must remain inside explicitly
 configured roots and the owning project/profile. Exhausting a bound yields
-partial results, never an assertion that a runtime target is invalid. No Salt,
+partial results, never an assertion that a runtime target is invalid. Disk text,
+custom Python sources, and tool configuration/rules share a bounded,
+nonblocking regular-file reader with validation on the opened descriptor. No Salt,
 Jinja, or project Python is executed.

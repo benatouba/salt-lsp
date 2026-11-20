@@ -80,7 +80,9 @@ including non-BMP characters and LF, CRLF, or CR line endings. Closing a documen
 discards its buffer analysis; reopening analyzes the new contents. Unsupported
 document URI schemes (such as `untitled:`) receive empty assistance, not errors.
 File URIs decode percent-encoded paths and recognize localhost, drive, and UNC
-forms; Windows filesystem behavior is not yet acceptance-tested.
+forms throughout project selection and language assistance; Windows filesystem
+behavior is not yet acceptance-tested. Full-document formatting edits use this
+same line/character model, including CR-only buffers.
 
 ### Runtime checks
 

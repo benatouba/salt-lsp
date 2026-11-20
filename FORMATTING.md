@@ -24,7 +24,9 @@ or no edits for unchanged input, stale/closed documents, changed profiles or
 trust revocation. Refusals and failures produce an actionable editor warning,
 never raw subprocess output. Nothing directly rewrites the file.
 
-Yamlfmt's own newline/default formatting policy applies (normally LF). LSP
+The replacement range covers the entire original buffer for LF, CRLF, and CR
+line endings, in negotiated character units. Yamlfmt's own newline/default
+formatting policy applies (normally LF). LSP
 indent options do not override its selected configuration. No generic Python
 formatting, format orchestration or other editor integrations are installed.
 

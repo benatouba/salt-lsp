@@ -6,23 +6,24 @@ No Salt configuration, Python, Git commands, or template code is evaluated.
 from dataclasses import asdict, dataclass, replace
 from pathlib import Path
 from typing import Iterable
-from urllib.parse import unquote, urlparse
+from urllib.parse import urlparse
+
+from salt_lsp.utils import FileUri
 
 
 def file_path(uri: str) -> Path:
-    """Decode a local file URI without interpreting commands or variables."""
+    """Decode an absolute file URI using the document URI contract."""
     parsed = urlparse(uri)
     if (
         parsed.scheme != "file"
-        or parsed.netloc not in ("", "localhost")
         or not parsed.path.startswith("/")
         or parsed.query
         or parsed.fragment
     ):
         raise ValueError(
-            "expected an absolute local file URI without query or fragment"
+            "expected an absolute file URI without query or fragment"
         )
-    return Path(unquote(parsed.path)).resolve()
+    return Path(FileUri(uri).path).resolve()
 
 
 @dataclass(frozen=True)

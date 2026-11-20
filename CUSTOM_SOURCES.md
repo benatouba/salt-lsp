@@ -5,11 +5,18 @@ The active profile's state roots supply immediate `_states/*.py` and
 module sources. The first state root containing the same kind/filename wins;
 additional directories do not imply a provider priority. Sources belonging to
 another project are excluded, as are escaping symlinks and private modules.
+Both source directories and files must remain within the actual configured
+state root or additional module directory after resolving symlinks; an
+unconfigured sibling directory inside the project is not a source root.
 
 Every assistance request inspects current source, using open buffers instead of
 disk even when empty or invalid. Closing restores current disk content; deletion
 removes the declaration. Invalid Python contributes no last-good metadata.
-Discovery is bounded to 2048 files and 1 MiB per source. Packages and dynamic
+Discovery shares one 2048-entry budget across disk directory entries and
+additional unsaved source candidates (disk/overlay duplicates count once),
+with 1 MiB per source and 16 MiB total UTF-8 source bytes. Disk sources use
+nonblocking opens, descriptor-level regular-file checks and bounded byte reads;
+replacing a checked file with a FIFO cannot block the request. Packages and dynamic
 factories are not interpreted. Defaults, annotations, decorators, imports and
 virtual hooks are never evaluated. A declaration is not runtime availability.
 
