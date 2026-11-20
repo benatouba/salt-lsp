@@ -7,41 +7,31 @@ on:
       - "main"
   pull_request:
 
+permissions:
+  contents: read
+
 jobs:
   build:
 
     runs-on: ubuntu-latest
 
-    strategy:
-      fail-fast: false
-      matrix:
-        node-version: [14.x, 16.x]
-
     steps:
-      - uses: actions/checkout@v3
-      - name: Use Node.js ${{ matrix.node-version }}
-        uses: actions/setup-node@v3.6.0
+      - uses: actions/checkout@v5
+      - uses: pnpm/action-setup@v4
         with:
-          node-version: ${{ matrix.node-version }}
-
-      - name: Get yarn cache directory path
-        id: yarn-cache-dir-path
-        run: echo "::set-output name=dir::$(yarn cache dir)"
-
-      - uses: actions/cache@v3.2.3
+          version: 11.24.0
+      - name: Use Node.js 26 LTS
+        uses: actions/setup-node@v5
         with:
-          path: |
-            ${{ steps.yarn-cache-dir-path.outputs.dir }}
-            node_modules/*
-          key: ${{ matrix.node-version }}-yarn-${{ hashFiles('**/yarn.lock') }}
-          restore-keys: |
-            ${{ matrix.node-version }}-yarn-
+          node-version: 26.x
+          cache: pnpm
+          cache-dependency-path: pnpm-lock.yaml
 
-      - run: yarn install || yarn install || yarn install
-      - run: yarn run package
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm run package
 
-      - uses: actions/upload-artifact@v3
-        if: ${{ matrix.node-version == '14.x' }}
+      - uses: actions/upload-artifact@v4
         with:
           name: salt-lsp.vsix.zip
           path: salt-lsp-*.vsix
+          if-no-files-found: error
