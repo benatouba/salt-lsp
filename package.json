@@ -14,7 +14,7 @@
   "license": "Apache-2.0",
   "version": "0.0.1",
   "engines": {
-    "vscode": "^1.50.0"
+    "vscode": "^1.106.0"
   },
   "categories": [
     "Other"
@@ -61,18 +61,20 @@
   },
   "main": "./clients/vscode/out/extension",
   "scripts": {
-    "vscode:prepublish": "tsc -p ./",
+    "vscode:prepublish": "pnpm run compile && pnpm run bundle",
     "compile": "tsc -p ./",
     "watch": "tsc -watch -p ./",
-    "package": "vsce package --yarn"
+    "bundle": "esbuild clients/vscode/src/extension.ts --bundle --platform=node --target=node22 --external:vscode --outfile=clients/vscode/out/extension.js",
+    "package": "vsce package --no-dependencies"
   },
   "devDependencies": {
-    "@types/node": "^18",
-    "typescript": "^4",
-    "vsce": "^2",
-    "vscode": "^1.1.36"
+    "@types/node": "^26.6.6",
+    "@types/vscode": "^1.106.1",
+    "@vscode/vsce": "^4.1.0",
+    "esbuild": "^0.27.7",
+    "typescript": "^5.9.3"
   },
   "dependencies": {
-    "vscode-languageclient": "^7"
+    "vscode-languageclient": "^11.0.0"
   }
 }

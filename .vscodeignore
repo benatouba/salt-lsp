@@ -19,3 +19,6 @@ pyproject.toml
 .github/**
 .vscode/**
 .pytest_cache/**
+node_modules/**
+pnpm-lock.yaml
+pnpm-workspace.yaml
