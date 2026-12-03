@@ -76,11 +76,13 @@ def test_lint_trust_trailing_debounce_unsaved_findings_and_clear(
     marker = tmp_path / "runs"
     binary = executable(
         tmp_path / "salt-lint",
-        f"""import sys, json
+        f"""import sys, json, time
 from pathlib import Path
 if '--salt-lsp-capabilities' in sys.argv:
     print({json.dumps(json.dumps(CAPABILITIES))})
 else:
+    # Exercise completion beyond the old fixed post-debounce sleep.
+    time.sleep(0.6)
     text = sys.stdin.read()
     with Path({str(marker)!r}).open('a') as log:
         log.write(text.replace('\\n', '|') + '\\n')
@@ -106,7 +108,7 @@ else:
     )
     time.sleep(0.7)
     assert not marker.exists()
-    time.sleep(0.6)
+    assert wait_lint(client, path)["status"] == "findings"
     findings = lint_findings(client, path)
     assert len(findings) == 1
     assert findings[0]["code"] == "901"
@@ -122,11 +124,7 @@ else:
         },
     )
     assert lint_findings(client, path) == []
-    time.sleep(1.3)
-    assert (
-        client.request("salt/lintStatus", {"uri": path.as_uri()})["status"]
-        == "clean"
-    )
+    assert wait_lint(client, path)["status"] == "clean"
     assert lint_findings(client, path) == []
 
 
